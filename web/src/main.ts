@@ -1,7 +1,4 @@
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/fraunces/wght-italic.css';
 import '@fontsource-variable/instrument-sans';
-import '@fontsource/dm-mono/400.css';
 import '@fontsource/dm-mono/500.css';
 import './styles.css';
 import { el } from './ui/dom';

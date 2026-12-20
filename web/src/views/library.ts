@@ -10,12 +10,8 @@ export function mountLibrary(root: HTMLElement): () => void {
   const list = el('div', { class: 'songs' });
   const notice = el('p', { class: 'notice', hidden: true });
   const picker = el('input', { type: 'file', accept: 'audio/*', multiple: true, hidden: true });
-  const drop = el(
-    'button',
-    { class: 'drop', type: 'button', onclick: () => picker.click() },
-    el('span', { class: 'drop-title' }, 'Add songs'),
-    el('span', { class: 'drop-hint' }, 'Drop audio files here, or click to choose them. Analysis takes about a minute per song.'),
-  );
+  const addButton = el('button', { class: 'primary', type: 'button', onclick: () => picker.click() }, 'Add songs');
+  const dropping = el('div', { class: 'dropping', hidden: true }, 'Drop the files to add them');
   let timer = 0;
   let closed = false;
 
@@ -54,7 +50,7 @@ export function mountLibrary(root: HTMLElement): () => void {
   });
   const over = (event: DragEvent) => {
     event.preventDefault();
-    drop.classList.toggle('over', event.type === 'dragover');
+    dropping.hidden = event.type !== 'dragover';
   };
   const dropped = (event: DragEvent) => {
     over(event);
@@ -68,11 +64,12 @@ export function mountLibrary(root: HTMLElement): () => void {
     el(
       'div',
       { class: 'library' },
-      el('header', { class: 'masthead' }, el('h1', {}, 'Bass ', el('em', {}, 'Coach')), el('p', {}, 'Play along to your own songs.')),
-      drop,
+      el('header', { class: 'masthead' }, el('div', {}, el('h1', {}, 'Bass Coach'), el('p', {}, 'Play along to your own songs.')), addButton),
       picker,
       notice,
       list,
+      el('p', { class: 'hint' }, 'You can also drop audio files anywhere on this page. Analysis takes about a minute per song.'),
+      dropping,
     ),
   );
   void refresh();
@@ -88,7 +85,7 @@ export function mountLibrary(root: HTMLElement): () => void {
 
 function rows(library: Library, refresh: () => void, say: (message: string) => void): HTMLElement[] {
   if (!library.ready.length && !library.working.length) {
-    return [el('p', { class: 'empty' }, 'No songs yet. Add one above to get its bass line.')];
+    return [el('div', { class: 'empty' }, el('h2', {}, 'No songs yet'), el('p', {}, 'Add an audio file and Bass Coach will work out its bass line for you to play along to.'))];
   }
   const act = (action: () => Promise<unknown>) => async () => {
     try {
@@ -100,7 +97,7 @@ function rows(library: Library, refresh: () => void, say: (message: string) => v
   };
   return [
     ...library.working.map((job) => workingRow(job, act)),
-    ...library.ready.map((song, index) => songRow(song, index, act)),
+    ...library.ready.map((song) => songRow(song, act)),
   ];
 }
 
@@ -127,23 +124,23 @@ function workingRow(job: Job, act: Act): HTMLElement {
   );
 }
 
-function songRow(song: SongSummary, index: number, act: Act): HTMLElement {
+function songRow(song: SongSummary, act: Act): HTMLElement {
   const facts = [clock(song.duration), `${Math.round(song.tempo)} BPM`, `${song.notes} notes`, song.tuning];
   const remove = carefulButton('Delete', 'Click again to delete', () => void act(() => api.deleteSong(song.id))());
   remove.title = 'Removes the analysis and your corrections. The original file stays in the songs folder.';
   return el(
     'article',
-    { class: 'song', style: `--order:${index}` },
+    { class: 'song' },
     el(
       'a',
       { class: 'song-main', href: `#/song/${song.id}` },
       el('h2', {}, song.title),
-      el('p', { class: 'meta' }, facts.join('  ·  '), song.edited && el('span', { class: 'tag' }, 'corrected')),
+      el('p', { class: 'meta' }, ...facts.map((fact) => el('span', {}, fact)), song.edited && el('span', { class: 'corrected' }, 'Corrected')),
     ),
     el(
       'div',
       { class: 'song-actions' },
-      el('a', { class: 'primary', href: `#/song/${song.id}` }, 'Play'),
+      el('a', { class: 'button', href: `#/song/${song.id}` }, 'Play'),
       el('a', { class: 'quiet', href: `#/song/${song.id}/edit` }, 'Fix notes'),
       el('button', { class: 'quiet', title: 'Run note detection again with the current settings', onclick: act(() => api.analyzeAgain(song.id)) }, 'Detect again'),
       remove,

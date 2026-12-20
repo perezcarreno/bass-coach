@@ -73,7 +73,7 @@ export class SectionMap {
   }
 
   private drawSections(pen: CanvasRenderingContext2D, x: (seconds: number) => number, height: number): void {
-    pen.font = '600 11px "Instrument Sans Variable", sans-serif';
+    pen.font = '600 12px "Instrument Sans Variable", sans-serif';
     pen.textBaseline = 'top';
     for (const section of this.chart.sections) {
       const kind = section.label.charCodeAt(0) - 65;

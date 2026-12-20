@@ -130,7 +130,7 @@ export class Timeline {
   }
 
   private drawGrid(pen: CanvasRenderingContext2D, width: number, height: number): void {
-    pen.font = '500 11px "DM Mono", monospace';
+    pen.font = '500 12px "DM Mono", monospace';
     pen.textBaseline = 'middle';
     pen.textAlign = 'left';
     const first = Math.max(0, Math.floor(this.timeAt(GUTTER)));
@@ -177,7 +177,7 @@ export class Timeline {
     pen.font = '500 15px "DM Mono", monospace';
     pen.fillText(String(note.fret), box.left + 6, this.y(note.string) + 1);
     if (box.right - box.left > 44) {
-      pen.font = '600 10px "Instrument Sans Variable", sans-serif';
+      pen.font = '600 11px "Instrument Sans Variable", sans-serif';
       pen.fillText(note.name, box.left + 8 + String(note.fret).length * 9, this.y(note.string) + 2);
     }
   }

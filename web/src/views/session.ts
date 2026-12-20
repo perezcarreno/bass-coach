@@ -7,7 +7,7 @@ import { type Settings, loadSettings, saveSettings } from '../settings';
 import { STRING_COLORS, clock, noteName } from '../theme';
 import { retuneSteps } from '../tuning';
 import type { Chart, Note } from '../types';
-import { carefulButton, el } from '../ui/dom';
+import { CHEVRON_DOWN, CHEVRON_LEFT, carefulButton, el, icon } from '../ui/dom';
 import { SectionMap } from '../ui/sectionmap';
 import { Timeline } from './timeline';
 
@@ -28,16 +28,27 @@ export class Session {
   private readonly timelineCanvas = el('canvas', { class: 'timeline' });
   private readonly mapCanvas = el('canvas', { class: 'map' });
   private readonly timeLabel = el('span', { class: 'time' }, '0:00');
-  private readonly playButton = el('button', { class: 'play', onclick: () => this.toggle() }, 'Play');
-  private readonly sectionButton = el('button', { class: 'quiet outlined', title: 'Repeat the section the song is in (L)', onclick: () => this.loopSection() });
-  private readonly rangeButton = el('button', { class: 'quiet outlined', title: 'Then drag across the strip at the top to mark the part to repeat', onclick: () => this.pickRange(!this.picking) }, 'Drag a range');
-  private readonly loopText = el('span', {});
-  private readonly looping = el(
+  private readonly playButton = el('button', { class: 'primary play', onclick: () => this.toggle() }, 'Play');
+  private readonly sectionButton = el('button', { class: 'button', title: 'Repeat the section the song is in (L)', onclick: () => this.loopSection() });
+  private readonly rangeButton = el('button', { class: 'button', title: 'Then drag across the strip to mark the part to repeat', onclick: () => this.pickRange(true) }, 'Loop a range');
+  private readonly loopName = el('strong', {});
+  private readonly loopRange = el('span', { class: 'range' });
+  /** The loop controls show one of three states: choose a loop, mark a range, or the loop that is on. */
+  private readonly loopChoices = el('div', { class: 'loop-state' }, this.sectionButton, this.rangeButton);
+  private readonly loopMarking = el(
     'div',
-    { class: 'looping' },
-    this.loopText,
-    el('button', { title: 'Stop repeating (Esc)', onclick: () => this.clearLoop() }, 'Stop loop'),
+    { class: 'loop-state' },
+    el('span', { class: 'loop-note' }, 'Drag across the strip to mark the part to repeat.'),
+    el('button', { class: 'button', onclick: () => this.pickRange(false) }, 'Cancel'),
   );
+  private readonly loopOn = el(
+    'div',
+    { class: 'loop-state' },
+    el('span', { class: 'loop-text' }, this.loopName, this.loopRange),
+    el('button', { class: 'button', title: 'Stop repeating (Esc)', onclick: () => this.clearLoop() }, 'Stop loop'),
+  );
+  private readonly loopBox = el('div', { class: 'loop' }, this.loopChoices, this.loopMarking, this.loopOn);
+  private tuning: HTMLDetailsElement | null = null;
   private picking = false;
   private sectionShown: string | null = null;
   private readonly status = el('span', { class: 'status' });
@@ -80,13 +91,18 @@ export class Session {
     this.revertButton = carefulButton('Back to automatic', 'Click again to drop your fixes', () => void this.revert());
     this.editTools = this.buildEditTools();
     this.stage.append(this.highwayHost, this.timelineCanvas, this.busy);
-    root.replaceChildren(el('div', { class: 'session' }, this.buildTop(), this.mapCanvas, this.stage, this.editTools, this.buildBottom()));
+    const strip = el('div', { class: 'strip' }, this.loopBox, this.mapCanvas);
+    root.replaceChildren(el('div', { class: 'session' }, this.buildTop(), strip, this.stage, this.editTools, this.buildBottom()));
 
     for (const track of ['band', 'bass', 'tones'] as const) this.engine.setLevel(track, this.settings[track]);
     this.engine.onStop = () => this.showPlaying();
     window.addEventListener('keydown', this.onKey);
-    // a clicked button keeps the keyboard focus, and Space would press it again instead of playing
-    root.addEventListener('click', (event) => (event.target as HTMLElement).closest('button')?.blur());
+    root.addEventListener('click', (event) => {
+      const clicked = event.target as HTMLElement;
+      // a clicked button keeps the keyboard focus, and Space would press it again instead of playing
+      clicked.closest('button')?.blur();
+      if (this.tuning && !clicked.closest('.tuning')) this.tuning.open = false;
+    });
     this.showLoop();
     this.showSection(0);
     this.setMode(mode);
@@ -113,9 +129,10 @@ export class Session {
     return el(
       'header',
       { class: 'bar top' },
-      el('a', { class: 'back', href: '#/' }, '← Library'),
+      el('a', { class: 'back', href: '#/' }, icon(CHEVRON_LEFT), 'Library'),
       el('h1', {}, this.chart.title),
       el('span', { class: 'tempo' }, `${Math.round(this.chart.tempo)} BPM`),
+      el('span', { class: 'spacer' }),
       this.buildTuning(),
       modes,
     );
@@ -127,10 +144,17 @@ export class Session {
     const pings = strings.map((pitch, string) =>
       el('button', { class: 'ping', style: `--string:${STRING_COLORS[string]}`, onclick: () => this.engine.ping(pitch + 12) }, noteName(pitch)),
     );
-    return el(
+    const rows = el('div', { class: 'segmented' });
+    for (const [onTop, text] of [[false, 'Bottom'], [true, 'Top']] as const) {
+      const button = el('button', { onclick: () => this.putLowString(onTop) }, text);
+      this.rowButtons.set(onTop, button);
+      rows.append(button);
+    }
+    this.putLowString(this.settings.lowOnTop);
+    this.tuning = el(
       'details',
       { class: `tuning ${steps.length ? 'retune' : ''}` },
-      el('summary', {}, steps.length ? `Retune: ${name}` : name),
+      el('summary', {}, steps.length ? `Retune: ${name}` : name, icon(CHEVRON_DOWN)),
       el(
         'div',
         { class: 'popover' },
@@ -138,8 +162,10 @@ export class Session {
         steps.length ? el('ul', {}, ...steps.map((step) => el('li', {}, step))) : null,
         el('p', { class: 'hint' }, 'Hear each string, low to high (one octave up, so small speakers can play it):'),
         el('div', { class: 'pings' }, ...pings),
+        el('div', { class: 'popover-row' }, el('span', {}, 'Show the low string on the'), rows),
       ),
     );
+    return this.tuning;
   }
 
   private buildBottom(): HTMLElement {
@@ -149,13 +175,6 @@ export class Session {
       this.speedButtons.set(speed, button);
       speeds.append(button);
     }
-    const rows = el('div', { class: 'segmented' });
-    for (const [onTop, text] of [[false, 'Bottom'], [true, 'Top']] as const) {
-      const button = el('button', { onclick: () => this.putLowString(onTop) }, text);
-      this.rowButtons.set(onTop, button);
-      rows.append(button);
-    }
-    this.putLowString(this.settings.lowOnTop);
     return el(
       'footer',
       { class: 'bar bottom' },
@@ -163,14 +182,12 @@ export class Session {
       el('div', { class: 'group' }, el('span', { class: 'label' }, 'Speed'), speeds),
       el(
         'div',
-        { class: 'group' },
-        el('span', { class: 'label' }, 'Loop'),
-        this.sectionButton,
-        this.rangeButton,
-        this.looping,
+        { class: 'group mix' },
+        el('span', { class: 'label' }, 'Volume'),
+        this.slider('band', 'Band', 1.5),
+        this.slider('bass', 'Bass', 2),
+        this.slider('tones', 'Note tones', 1.5),
       ),
-      el('div', { class: 'group mix' }, this.slider('band', 'Band', 1.5), this.slider('bass', 'Bass', 2), this.slider('tones', 'Note tones', 1.5)),
-      el('div', { class: 'group' }, el('span', { class: 'label' }, 'Low string'), rows),
     );
   }
 
@@ -185,15 +202,31 @@ export class Session {
   }
 
   private buildEditTools(): HTMLElement {
-    const keys = 'Click a note to select it. Drag to move, pull its right end to resize. Double-click a string to add a note. ↑↓ fret · Shift ↑↓ string · ←→ nudge · S slide · Delete · ⌘Z undo';
+    const keys: [string[], string][] = [
+      [['↑', '↓'], 'fret'],
+      [['Shift', '↑', '↓'], 'string'],
+      [['←', '→'], 'nudge'],
+      [['S'], 'slide'],
+      [['Delete'], 'remove'],
+      [['⌘', 'Z'], 'undo'],
+    ];
     return el(
       'div',
       { class: 'edit-tools' },
-      el('p', {}, keys),
-      el('button', { class: 'quiet', onclick: () => this.timeline.zoomBy(-1) }, 'Zoom out'),
-      el('button', { class: 'quiet', onclick: () => this.timeline.zoomBy(1) }, 'Zoom in'),
+      el(
+        'div',
+        { class: 'help' },
+        el('p', {}, 'Click a note to select it. Drag to move, pull its right end to resize. Double-click a string to add a note.'),
+        el('ul', { class: 'keys' }, ...keys.map(([caps, what]) => el('li', {}, ...caps.map((cap) => el('kbd', {}, cap)), what))),
+      ),
       this.status,
-      this.revertButton,
+      el(
+        'div',
+        { class: 'edit-actions' },
+        el('button', { class: 'button', onclick: () => this.timeline.zoomBy(-1) }, 'Zoom out'),
+        el('button', { class: 'button', onclick: () => this.timeline.zoomBy(1) }, 'Zoom in'),
+        this.revertButton,
+      ),
     );
   }
 
@@ -272,17 +305,21 @@ export class Session {
   private pickRange(on: boolean): void {
     this.picking = on;
     this.map.pickRange(on);
-    this.rangeButton.classList.toggle('on', on);
-    this.rangeButton.textContent = on ? 'Drag across the strip above' : 'Drag a range';
+    this.showLoop();
   }
 
   /** Says plainly whether a loop is on, and which part it repeats. */
   private showLoop(): void {
     const { loop } = this.engine;
-    this.looping.hidden = !loop;
+    const on = Boolean(loop) && !this.picking;
+    this.loopMarking.hidden = !this.picking;
+    this.loopOn.hidden = !on;
+    this.loopChoices.hidden = on || this.picking;
+    this.loopBox.classList.toggle('on', on);
     if (!loop) return;
     const section = this.chart.sections.find((each) => Math.abs(each.start - loop.start) < 0.01 && Math.abs(each.end - loop.end) < 0.01);
-    this.loopText.textContent = `Looping ${section ? `section ${section.label}, ` : ''}${clock(loop.start)} to ${clock(loop.end)}`;
+    this.loopName.textContent = section ? `Looping section ${section.label}` : 'Looping a range';
+    this.loopRange.textContent = `${clock(loop.start)} to ${clock(loop.end)}`;
   }
 
   /** Names the section the song is in on its loop button. */
@@ -291,7 +328,7 @@ export class Session {
     if (label === this.sectionShown) return;
     this.sectionShown = label;
     this.sectionButton.hidden = !label;
-    this.sectionButton.textContent = `Section ${label}`;
+    this.sectionButton.textContent = `Loop section ${label}`;
   }
 
   private putLowString(onTop: boolean): void {

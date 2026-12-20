@@ -23,6 +23,21 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+export const CHEVRON_LEFT = 'M10 3.5 5.5 8l4.5 4.5';
+export const CHEVRON_DOWN = 'M3.5 6 8 10.5 12.5 6';
+
+/** A small line icon drawn from one path on a 16 by 16 grid. It takes the color of the text beside it. */
+export function icon(path: string): SVGElement {
+  const space = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(space, 'svg');
+  const line = document.createElementNS(space, 'path');
+  const looks = { class: 'icon', viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+  for (const [name, value] of Object.entries(looks)) svg.setAttribute(name, value);
+  line.setAttribute('d', path);
+  svg.append(line);
+  return svg;
+}
+
 const SURE_MS = 4000;
 
 /** A button for something that cannot be undone: the first click asks, the second one does it. */
