@@ -1,5 +1,5 @@
-/** One color per string, lowest string first: copper, brass, verdigris, steel. */
-export const STRING_COLORS = ['#ee7440', '#efc050', '#4cc9a4', '#8fb0f5'];
+/** One color per string, lowest string first: steel, verdigris, brass, copper. Cool colors for the thick strings. */
+export const STRING_COLORS = ['#8fb0f5', '#4cc9a4', '#efc050', '#ee7440'];
 
 export const INK = '#100d0b';
 export const PAPER = '#efe6d8';
