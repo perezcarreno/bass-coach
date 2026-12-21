@@ -1,9 +1,9 @@
-/** One color per string, lowest string first: steel, verdigris, brass, copper. Cool colors for the thick strings. */
-export const STRING_COLORS = ['#8fb0f5', '#4cc9a4', '#efc050', '#ee7440'];
+/** One neon color per string, lowest string first: cyan, green, yellow, red. Cool colors for the thick strings. */
+export const STRING_COLORS = ['#1fd9ff', '#2bf0a0', '#ffc21a', '#ff3d6b'];
 
-export const INK = '#100d0b';
-export const PAPER = '#efe6d8';
-export const BRASS = '#e9b872';
+export const INK = '#07060e';
+export const PAPER = '#e9ecff';
+export const VOLT = '#fcee0a';
 
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 

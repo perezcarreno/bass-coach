@@ -54,7 +54,7 @@ export class Highway {
   private readonly camera = new THREE.PerspectiveCamera(50, 1, 0.1, 80);
   private readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
-  private readonly sun = new THREE.DirectionalLight('#fff0dc', 1.7);
+  private readonly sun = new THREE.DirectionalLight('#dfe4ff', 1.7);
   private readonly neck: Neck;
   private readonly looks: StringLook[];
   private readonly headShape = new RoundedBoxGeometry(HEAD.width, HEAD.height, HEAD.depth, 4, 0.085);
@@ -158,7 +158,7 @@ export class Highway {
     this.scene.environment = room.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.38;
     room.dispose();
-    this.scene.add(new THREE.HemisphereLight('#ffe6c8', '#17100b', 0.55), this.sun, this.sun.target);
+    this.scene.add(new THREE.HemisphereLight('#c9d0ff', '#0b0820', 0.55), this.sun, this.sun.target);
   }
 
   private lookFor(string: number): StringLook {
@@ -175,7 +175,7 @@ export class Highway {
       color,
       body: solid(color.clone().multiplyScalar(0.8), 0.3),
       lit: solid(color, 0.28),
-      slid: solid(new THREE.Color('#1b1512'), 0.12),
+      slid: solid(new THREE.Color('#131128'), 0.12),
       tail: new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.4, transparent: true, opacity: 0.6 }),
       pad: new THREE.MeshBasicMaterial({
         map: padTexture(),
@@ -191,7 +191,7 @@ export class Highway {
   }
 
   private buildBeat(): THREE.Mesh {
-    const material = new THREE.MeshBasicMaterial({ color: '#8a7460', transparent: true, opacity: 0.5, depthWrite: false });
+    const material = new THREE.MeshBasicMaterial({ color: '#6f66d8', transparent: true, opacity: 0.5, depthWrite: false });
     const beat = new THREE.Mesh(this.flat, material);
     this.scene.add(beat);
     return beat;

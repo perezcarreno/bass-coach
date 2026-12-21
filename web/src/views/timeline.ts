@@ -137,14 +137,14 @@ export class Timeline {
     const labelEvery = this.scale >= 150 ? 1 : this.scale >= 80 ? 2 : 5;
     for (let second = first; this.x(second) < width && second <= this.chart.duration; second++) {
       const major = second % labelEvery === 0;
-      pen.fillStyle = major ? 'rgba(239,230,216,0.55)' : 'rgba(239,230,216,0.2)';
+      pen.fillStyle = major ? 'rgba(233,236,255,0.55)' : 'rgba(233,236,255,0.2)';
       pen.fillRect(this.x(second), major ? 0 : RULER - 8, 1, major ? RULER : 8);
       if (major) pen.fillText(clock(second), this.x(second) + 5, RULER / 2);
     }
     this.chart.beats.forEach((beat, index) => {
       const x = this.x(beat);
       if (x < GUTTER || x > width) return;
-      pen.fillStyle = index % 4 === 0 ? 'rgba(239,230,216,0.12)' : 'rgba(239,230,216,0.055)';
+      pen.fillStyle = index % 4 === 0 ? 'rgba(233,236,255,0.12)' : 'rgba(233,236,255,0.055)';
       pen.fillRect(x, RULER, 1, height - RULER);
     });
     this.chart.tuning.strings.forEach((_, string) => {

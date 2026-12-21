@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BRASS, PAPER, STRING_COLORS } from '../theme';
+import { VOLT, PAPER, STRING_COLORS } from '../theme';
 import { LAST_FRET, type FretWindow, fretCenter, openColumn } from './layout';
 import { numberTexture, windingTexture, woodTexture } from './textures';
 
@@ -11,7 +11,7 @@ const SIDE = 10; // floor beyond the first and last fret
 const INLAYS = new Set([3, 5, 7, 9, 12, 15, 17, 19, 21, 24]);
 const DOUBLE_INLAYS = new Set([12, 24]);
 const GAUGES = [0.036, 0.03, 0.024, 0.018, 0.015, 0.013]; // string thickness, lowest string first
-const STEEL = new THREE.Color('#b3a591');
+const STEEL = new THREE.Color('#a9aed6');
 const NUMBER_ROW = { height: FLOOR + 0.24, forward: 0.8, lean: -0.75 };
 
 interface StringView {
@@ -37,10 +37,10 @@ export class Neck {
     this.top = (stringCount - 1) * STRING_GAP + 0.3;
     this.group.add(this.buildFloor(), this.buildWires(), this.buildBars(), ...this.buildInlays());
     this.shades = [this.buildShade(), this.buildShade()];
-    this.openLane = new THREE.Mesh(this.flat, new THREE.MeshBasicMaterial({ color: BRASS, transparent: true, opacity: 0.05, depthWrite: false }));
+    this.openLane = new THREE.Mesh(this.flat, new THREE.MeshBasicMaterial({ color: VOLT, transparent: true, opacity: 0.05, depthWrite: false }));
     this.openBar = this.buildOpenBar();
     this.strings = Array.from({ length: stringCount }, (_, string) => this.buildString(string));
-    for (let fret = 1; fret <= LAST_FRET; fret++) this.numbers.push(this.buildNumber(fret, INLAYS.has(fret) ? BRASS : PAPER));
+    for (let fret = 1; fret <= LAST_FRET; fret++) this.numbers.push(this.buildNumber(fret, INLAYS.has(fret) ? VOLT : PAPER));
     this.openNumber = this.buildNumber(0, PAPER);
     this.group.add(...this.shades, this.openLane, this.openBar, ...this.strings.map((each) => each.mesh), ...this.numbers, this.openNumber);
   }
@@ -92,7 +92,7 @@ export class Neck {
   private buildWires(): THREE.InstancedMesh {
     const depth = this.length + NEAR;
     const shape = new THREE.BoxGeometry(0.03, 0.03, depth);
-    const wires = new THREE.InstancedMesh(shape, metal('#6f6252', 0.45), LAST_FRET + 1);
+    const wires = new THREE.InstancedMesh(shape, metal('#5d5a8c', 0.45), LAST_FRET + 1);
     const spot = new THREE.Matrix4();
     for (let fret = 0; fret <= LAST_FRET; fret++) wires.setMatrixAt(fret, spot.makeTranslation(fret, FLOOR + 0.015, NEAR - depth / 2));
     return wires;
@@ -101,7 +101,7 @@ export class Neck {
   /** The same wires standing upright where the notes land, so a note arrives in a box made by its string and its fret. */
   private buildBars(): THREE.InstancedMesh {
     const height = this.top - FLOOR;
-    const bars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.022, height, 12), metal('#b9a58a', 0.28), LAST_FRET + 1);
+    const bars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.022, height, 12), metal('#aeb3dc', 0.28), LAST_FRET + 1);
     const spot = new THREE.Matrix4();
     for (let fret = 0; fret <= LAST_FRET; fret++) bars.setMatrixAt(fret, spot.makeTranslation(fret, FLOOR + height / 2, 0));
     return bars;
@@ -109,7 +109,7 @@ export class Neck {
 
   private buildOpenBar(): THREE.Mesh {
     const height = this.top - FLOOR;
-    const material = new THREE.MeshStandardMaterial({ color: '#b8ab95', roughness: 0.6, metalness: 0 });
+    const material = new THREE.MeshStandardMaterial({ color: '#b4b9dc', roughness: 0.6, metalness: 0 });
     const bar = new THREE.Mesh(new THREE.BoxGeometry(0.07, height, 0.1), material);
     bar.position.set(0, FLOOR + height / 2, 0);
     return bar;
@@ -117,7 +117,7 @@ export class Neck {
 
   private buildInlays(): THREE.Mesh[] {
     const dot = new THREE.CircleGeometry(0.12, 28).rotateX(-Math.PI / 2);
-    const pearl = new THREE.MeshStandardMaterial({ color: '#a89c88', roughness: 0.35, metalness: 0.1, emissive: '#d9ccb4', emissiveIntensity: 0.04 });
+    const pearl = new THREE.MeshStandardMaterial({ color: '#8e94bd', roughness: 0.35, metalness: 0.1, emissive: '#c9d0ff', emissiveIntensity: 0.04 });
     const dots: THREE.Mesh[] = [];
     for (const fret of INLAYS) {
       for (const z of DOUBLE_INLAYS.has(fret) ? [-0.55, -1.15] : [-0.85]) {
@@ -131,7 +131,7 @@ export class Neck {
 
   /** Darkens the floor outside the frets in view. */
   private buildShade(): THREE.Mesh {
-    return new THREE.Mesh(this.flat, new THREE.MeshBasicMaterial({ color: '#070504', transparent: true, opacity: 0.78, depthWrite: false }));
+    return new THREE.Mesh(this.flat, new THREE.MeshBasicMaterial({ color: '#020108', transparent: true, opacity: 0.78, depthWrite: false }));
   }
 
   private buildString(string: number): StringView {
